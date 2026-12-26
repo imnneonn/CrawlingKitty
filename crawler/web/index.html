@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CrawlingKitty</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================== SIDEBAR ============================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true"
+        fill="none" stroke="url(#lg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#2dd4bf"/>
+          </linearGradient>
+        </defs>
+        <path d="M14 21 C9 20 6 16 7 10.5 C7.4 8.5 9 7.5 10.5 8"/>
+        <path d="M31 21 C26 17.5 20 17.5 15 20.5"/>
+        <circle cx="35" cy="21" r="5.2"/>
+        <path d="M31.5 17.5 L31 12 L35.5 15.5"/>
+        <path d="M37 15.5 L41 12 L41 17.5"/>
+        <path d="M32 25 C35 28 38 29.5 41.5 31.5"/>
+        <path d="M29 26 C31.5 29 34 31 36.5 33"/>
+        <path d="M15 21 C11 23 9.5 26 10.5 29 C11.2 31 13 32 15.5 32"/>
+        <path d="M19 23 C17 26 16 29 17 31.5 C17.5 32.5 19 32.5 20.5 32"/>
+        <circle cx="37" cy="20" r="1.1" fill="#2dd4bf" stroke="none"/>
+      </svg>
+      <div class="brand-text">
+        <h1>CrawlingKitty</h1>
+        <span class="tag">prowling the web. nya :3</span>
+      </div>
+    </div>
+
+    <form id="configForm" autocomplete="off">
+      <div class="side-section">
+        <h3><span class="sq violet"></span>Target</h3>
+        <label class="field">
+          <span>Seed URLs <small>one per line</small></span>
+          <textarea id="seeds" rows="3" placeholder="https://example.com" spellcheck="false"
+            data-group="Crawl" data-label="Seed URLs"
+            data-help="One URL per line. Each seed is the starting point of the crawl."></textarea>
+        </label>
+        <div class="seed-chips" id="seedChips">
+          <button type="button" class="chip" data-seed="https://example.com"
+            data-group="Crawl" data-label="Sample seed: example.com"
+            data-help="Click to drop a sample seed into the box.">example.com</button>
+          <button type="button" class="chip" data-seed="https://docs.python.org/3/tutorial/"
+            data-group="Crawl" data-label="Sample seed: docs.python.org"
+            data-help="Click to drop a sample seed into the box.">docs.python.org</button>
+          <button type="button" class="chip" data-seed="https://news.ycombinator.com"
+            data-group="Crawl" data-label="Sample seed: news.ycombinator.com"
+            data-help="Click to drop a sample seed into the box.">news.ycombinator.com</button>
+        </div>
+      </div>
+
+      <div class="side-section">
+        <h3><span class="sq teal"></span>Mode</h3>
+        <div class="mode-switch" role="tablist" aria-label="Crawl mode">
+          <button type="button" data-mode="auto" class="active"
+            data-group="Crawl" data-label="Automatic mode"
+            data-help="Automatic: discovers robots.txt + sitemaps, stays on the seed domain(s), and adapts politeness/concurrency to the server.">Automatic</button>
+          <button type="button" data-mode="manual"
+            data-group="Crawl" data-label="Manual mode"
+            data-help="Manual: you control every knob — depth, scope, filters, concurrency, delay, retries, robots and output.">Manual</button>
+          <button type="button" data-mode="ids"
+            data-group="Crawl" data-label="ID Scrape mode"
+            data-help="ID Scrape: fills a URL template with random IDs (numeric, hex, alpha or alphanumeric), checks each response against success/fail strings or regexes, and logs every hit.">ID Scrape</button>
+        </div>
+        <p id="modeHint" class="hint"></p>
+      </div>
+
+      <div class="side-section">
+        <h3><span class="sq amber"></span>Settings</h3>
+
+        <div id="autoFields" class="fields">
+          <div class="row2">
+            <label class="field"><span>Max pages</span><input id="auto_max_pages" type="number" min="1" value="500"
+              data-group="Settings" data-label="Max pages (automatic)"
+              data-help="Hard cap on how many pages the crawl will fetch."></label>
+            <label class="field"><span>Concurrency</span><input id="auto_concurrency" type="number" min="1" value="32"
+              data-group="Settings" data-label="Concurrency (automatic)"
+              data-help="Maximum requests in flight across all hosts."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Per host</span><input id="auto_per_host" type="number" min="1" value="4"
+              data-group="Settings" data-label="Per host (automatic)"
+              data-help="Maximum simultaneous requests to a single host."></label>
+            <label class="field"><span>Timeout (s)</span><input id="auto_timeout" type="number" min="0.5" step="0.5" value="15"
+              data-group="Settings" data-label="Timeout (automatic)"
+              data-help="Seconds to wait for a response before giving up on a request."></label>
+          </div>
+          <label class="field"><span>User-Agent</span><input id="auto_user_agent" type="text" value="CrawlingKitty/1.0 (+local research crawler)"
+            data-group="Settings" data-label="User-Agent (automatic)"
+            data-help="User-Agent sent with every request. Keep it honest — add a contact URL if you crawl third-party sites."></label>
+          <label class="field"><span>Output format</span>
+            <select id="auto_output_format"
+              data-group="Settings" data-label="Output format (automatic)"
+              data-help="Format used when exporting results: JSONL, JSON or CSV.">
+              <option value="jsonl">JSONL</option><option value="json">JSON</option><option value="csv">CSV</option>
+            </select>
+          </label>
+          <details class="advanced">
+            <summary>Advanced</summary>
+            <label class="field"><span>Include regex <small>one per line</small></span><textarea id="auto_include" rows="2"
+              data-group="Settings" data-label="Include regex (automatic)"
+              data-help="Only crawl URLs matching these regular expressions (one per line)."></textarea></label>
+            <label class="field"><span>Exclude regex <small>one per line</small></span><textarea id="auto_exclude" rows="2"
+              data-group="Settings" data-label="Exclude regex (automatic)"
+              data-help="Skip URLs matching these regular expressions (one per line)."></textarea></label>
+            <label class="field"><span>Extra allowed domains <small>one per line</small></span><textarea id="auto_allowed_domains" rows="2"
+              data-group="Settings" data-label="Extra allowed domains (automatic)"
+              data-help="Extra hosts or domains that are allowed in scope."></textarea></label>
+            <label class="check"><input id="auto_any_domain" type="checkbox"
+              data-group="Settings" data-label="Follow other domains (automatic)"
+              data-help="Follow links to other domains too. Off = stay on the seed domain(s)."> Follow links to other domains</label>
+            <label class="check"><input id="auto_no_robots" type="checkbox"
+              data-group="Settings" data-label="Ignore robots.txt (automatic)"
+              data-help="Ignore robots.txt. Only for sites you own or have permission to crawl."> Ignore robots.txt</label>
+            <label class="check"><input id="auto_no_sitemaps" type="checkbox"
+              data-group="Settings" data-label="Skip sitemaps (automatic)"
+              data-help="Skip sitemap discovery in automatic mode."> Skip sitemap discovery</label>
+            <label class="field"><span>Store HTML to directory</span><input id="auto_store_html" type="text" placeholder="optional"
+              data-group="Settings" data-label="Store HTML (automatic)"
+              data-help="Optional directory to save raw HTML bodies."></label>
+            <label class="field"><span>Proxies <small>one per line, optional</small></span><textarea id="auto_proxies" rows="2" placeholder="http://user:pass@host:8080&#10;socks5://host:1080"
+              data-group="Settings" data-label="Proxies (automatic)"
+              data-help="Optional proxy list, one per line (http, https, socks4, socks5; user:pass@ supported). Requests rotate round-robin across them."></textarea></label>
+          </details>
+        </div>
+
+        <div id="manualFields" class="fields hidden">
+          <div class="row2">
+            <label class="field"><span>Max pages</span><input id="man_max_pages" type="number" min="1" value="200"
+              data-group="Settings" data-label="Max pages (manual)"
+              data-help="Hard cap on how many pages the crawl will fetch."></label>
+            <label class="field"><span>Max depth <small>-1 = ∞</small></span><input id="man_depth" type="number" min="-1" value="2"
+              data-group="Settings" data-label="Max depth (manual)"
+              data-help="How many link hops from the seed to follow. -1 means unlimited."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Concurrency</span><input id="man_concurrency" type="number" min="1" value="16"
+              data-group="Settings" data-label="Concurrency (manual)"
+              data-help="Maximum requests in flight across all hosts."></label>
+            <label class="field"><span>Per host</span><input id="man_per_host" type="number" min="1" value="2"
+              data-group="Settings" data-label="Per host (manual)"
+              data-help="Maximum simultaneous requests to a single host."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Delay (s)</span><input id="man_delay" type="number" min="0" step="0.05" value="0"
+              data-group="Settings" data-label="Delay (manual)"
+              data-help="Minimum delay between requests to the same host, in seconds."></label>
+            <label class="field"><span>Timeout (s)</span><input id="man_timeout" type="number" min="0.5" step="0.5" value="15"
+              data-group="Settings" data-label="Timeout (manual)"
+              data-help="Seconds to wait for a response before giving up on a request."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Retries</span><input id="man_retries" type="number" min="0" value="2"
+              data-group="Settings" data-label="Retries (manual)"
+              data-help="How many times to retry transient failures (timeouts, 429, 5xx)."></label>
+            <label class="field"><span>Max body (KiB)</span><input id="man_max_body_kb" type="number" min="1" value="2048"
+              data-group="Settings" data-label="Max body size (manual)"
+              data-help="Response body cap in KiB. Larger bodies are truncated."></label>
+          </div>
+          <div class="checks">
+            <label class="check"><input id="man_robots" type="checkbox" checked
+              data-group="Settings" data-label="Respect robots.txt (manual)"
+              data-help="Consult robots.txt before fetching. Recommended."> Respect robots.txt</label>
+            <label class="check"><input id="man_sitemaps" type="checkbox"
+              data-group="Settings" data-label="Discover sitemaps (manual)"
+              data-help="Also discover and queue URLs from sitemaps."> Discover sitemaps</label>
+            <label class="check"><input id="man_adaptive" type="checkbox"
+              data-group="Settings" data-label="Adaptive politeness (manual)"
+              data-help="Slow down automatically when a host returns 429/503 or gets slow."> Adaptive politeness</label>
+            <label class="check"><input id="man_same_domain" type="checkbox" checked
+              data-group="Settings" data-label="Stay on seed domain (manual)"
+              data-help="Only follow links on the seed domain(s)."> Stay on seed domain(s)</label>
+            <label class="check"><input id="man_extract_text" type="checkbox" checked
+              data-group="Settings" data-label="Extract page text (manual)"
+              data-help="Extract visible text, word count and a text excerpt."> Extract page text</label>
+            <label class="check"><input id="man_dedup" type="checkbox" checked
+              data-group="Settings" data-label="Deduplicate content (manual)"
+              data-help="Detect exact duplicate pages by content hash."> Deduplicate content</label>
+            <label class="check"><input id="man_near_dup" type="checkbox"
+              data-group="Settings" data-label="Near-duplicate detection (manual)"
+              data-help="Detect near-duplicate pages with SimHash."> Near-duplicate detection</label>
+            <label class="check"><input id="man_resume" type="checkbox"
+              data-group="Settings" data-label="Resume JSONL output (manual)"
+              data-help="Skip URLs already present in the output JSONL file."> Resume JSONL output</label>
+          </div>
+          <label class="field"><span>Allowed domains <small>one per line</small></span><textarea id="man_allowed_domains" rows="2"
+            data-group="Settings" data-label="Allowed domains (manual)"
+            data-help="Extra hosts or domains that are allowed in scope."></textarea></label>
+          <label class="field"><span>Include regex <small>one per line</small></span><textarea id="man_include" rows="2"
+            data-group="Settings" data-label="Include regex (manual)"
+            data-help="Only crawl URLs matching these regular expressions (one per line)."></textarea></label>
+          <label class="field"><span>Exclude regex <small>one per line</small></span><textarea id="man_exclude" rows="2"
+            data-group="Settings" data-label="Exclude regex (manual)"
+            data-help="Skip URLs matching these regular expressions (one per line)."></textarea></label>
+          <label class="field"><span>User-Agent</span><input id="man_user_agent" type="text" value="CrawlingKitty/1.0 (+local research crawler)"
+            data-group="Settings" data-label="User-Agent (manual)"
+            data-help="User-Agent sent with every request. Keep it honest."></label>
+          <div class="row2">
+            <label class="field"><span>Output format</span>
+              <select id="man_output_format"
+                data-group="Settings" data-label="Output format (manual)"
+                data-help="Format used when exporting results: JSONL, JSON or CSV.">
+                <option value="jsonl">JSONL</option><option value="json">JSON</option><option value="csv">CSV</option>
+              </select>
+            </label>
+            <label class="field"><span>Impersonate <small>optional</small></span>
+              <select id="man_impersonate"
+                data-group="Settings" data-label="Impersonate (manual)"
+                data-help="Optional browser TLS fingerprint to mimic (curl_cffi). Leave as none for an honest client.">
+                <option value="">none</option><option value="chrome">chrome</option><option value="firefox">firefox</option><option value="safari">safari</option>
+              </select>
+            </label>
+          </div>
+          <label class="field"><span>Store HTML to directory</span><input id="man_store_html" type="text" placeholder="optional"
+            data-group="Settings" data-label="Store HTML (manual)"
+            data-help="Optional directory to save raw HTML bodies."></label>
+          <label class="field"><span>Proxies <small>one per line, optional</small></span><textarea id="man_proxies" rows="2" placeholder="http://user:pass@host:8080&#10;socks5://host:1080"
+            data-group="Settings" data-label="Proxies (manual)"
+            data-help="Optional proxy list, one per line (http, https, socks4, socks5; user:pass@ supported). Requests rotate round-robin across them."></textarea></label>
+        </div>
+
+        <div id="idsFields" class="fields hidden">
+          <label class="field"><span>URL template <small>use {id} for the ID</small></span>
+            <input id="ids_url_template" type="text" placeholder="https://example.com/item/{id}" spellcheck="false"
+              data-group="ID Scrape" data-label="URL template"
+              data-help="Static URL with a {id} placeholder, e.g. https://example.com/item/{id} or https://api.example.com/v1/users?id={id}.">
+          </label>
+          <div class="row2">
+            <label class="field"><span>ID type</span>
+              <select id="ids_id_type"
+                data-group="ID Scrape" data-label="ID type"
+                data-help="Alphabet for the random IDs: numeric (0-9), hex (0-9a-f), alpha (a-z) or alphanumeric (a-z0-9).">
+                <option value="numeric">numeric</option>
+                <option value="hex">hex</option>
+                <option value="alpha">alpha</option>
+                <option value="alphanumeric">alphanumeric</option>
+              </select>
+            </label>
+            <label class="field"><span>ID case</span>
+              <select id="ids_id_case"
+                data-group="ID Scrape" data-label="ID case"
+                data-help="Letter case for alpha/hex/alphanumeric IDs: lower, upper or mixed.">
+                <option value="lower">lower</option>
+                <option value="upper">upper</option>
+                <option value="mixed">mixed</option>
+              </select>
+            </label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>ID length</span><input id="ids_id_length" type="number" min="1" value="6"
+              data-group="ID Scrape" data-label="ID length"
+              data-help="How many characters each random ID has."></label>
+            <label class="field"><span>ID count</span><input id="ids_id_count" type="number" min="1" value="100"
+              data-group="ID Scrape" data-label="ID count"
+              data-help="How many random IDs to try in this run."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Success string</span><input id="ids_success_string" type="text" placeholder="e.g. account found"
+              data-group="ID Scrape" data-label="Success string"
+              data-help="Literal text that marks a response as a hit. Leave empty to treat any 2xx/3xx as a hit."></label>
+            <label class="field"><span>Success regex</span><input id="ids_success_regex" type="text" placeholder="e.g. \"email\":\"[^\"]+\""
+              data-group="ID Scrape" data-label="Success regex"
+              data-help="Regular expression that marks a response as a hit (searched in the decoded body)."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Fail string</span><input id="ids_fail_string" type="text" placeholder="e.g. not found"
+              data-group="ID Scrape" data-label="Fail string"
+              data-help="Literal text that marks a response as a miss, even if the status is 200."></label>
+            <label class="field"><span>Fail regex</span><input id="ids_fail_regex" type="text" placeholder="e.g. error|not found"
+              data-group="ID Scrape" data-label="Fail regex"
+              data-help="Regular expression that marks a response as a miss, even if the status is 200."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Concurrency</span><input id="ids_concurrency" type="number" min="1" value="16"
+              data-group="ID Scrape" data-label="Concurrency (ID Scrape)"
+              data-help="Maximum requests in flight across all hosts."></label>
+            <label class="field"><span>Per host</span><input id="ids_per_host" type="number" min="1" value="4"
+              data-group="ID Scrape" data-label="Per host (ID Scrape)"
+              data-help="Maximum simultaneous requests to a single host."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Delay (s)</span><input id="ids_delay" type="number" min="0" step="0.05" value="0"
+              data-group="ID Scrape" data-label="Delay (ID Scrape)"
+              data-help="Minimum delay between requests to the same host, in seconds."></label>
+            <label class="field"><span>Timeout (s)</span><input id="ids_timeout" type="number" min="0.5" step="0.5" value="15"
+              data-group="ID Scrape" data-label="Timeout (ID Scrape)"
+              data-help="Seconds to wait for a response before giving up on a request."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Retries</span><input id="ids_retries" type="number" min="0" value="2"
+              data-group="ID Scrape" data-label="Retries (ID Scrape)"
+              data-help="How many times to retry transient failures (timeouts, 429, 5xx)."></label>
+            <label class="field"><span>Output format</span>
+              <select id="ids_output_format"
+                data-group="ID Scrape" data-label="Output format (ID Scrape)"
+                data-help="Format used when exporting results: JSONL, JSON or CSV.">
+                <option value="jsonl">JSONL</option><option value="json">JSON</option><option value="csv">CSV</option>
+              </select>
+            </label>
+          </div>
+          <label class="field"><span>User-Agent</span><input id="ids_user_agent" type="text" value="CrawlingKitty/1.0 (+local research crawler)"
+            data-group="ID Scrape" data-label="User-Agent (ID Scrape)"
+            data-help="User-Agent sent with every request. Keep it honest."></label>
+          <label class="check"><input id="ids_robots" type="checkbox" checked
+            data-group="ID Scrape" data-label="Respect robots.txt (ID Scrape)"
+            data-help="Consult robots.txt before fetching. Recommended."> Respect robots.txt</label>
+          <label class="field"><span>Proxies <small>one per line, optional</small></span><textarea id="ids_proxies" rows="3" placeholder="http://user:pass@host:8080&#10;socks5://host:1080"
+            data-group="ID Scrape" data-label="Proxies (ID Scrape)"
+            data-help="Optional proxy list, one per line (http, https, socks4, socks5; user:pass@ supported). Requests rotate round-robin across them."></textarea></label>
+          <label class="field"><span>Store HTML to directory</span><input id="ids_store_html" type="text" placeholder="optional"
+            data-group="ID Scrape" data-label="Store HTML (ID Scrape)"
+            data-help="Optional directory to save raw response bodies."></label>
+          <label class="check"><input id="ids_id_match_errors" type="checkbox"
+            data-group="ID Scrape" data-label="Match rules on error bodies (ID Scrape)"
+            data-help="Also evaluate success/fail rules on 4xx/5xx bodies. A hit still requires an explicit success rule to match."> Match rules on 4xx/5xx bodies</label>
+        </div>
+      </div>
+
+      <div class="side-section">
+        <h3><span class="sq rose"></span>Stealth &amp; extraction</h3>
+        <label class="field"><span>Extract fields <small>one per line: name=selector</small></span>
+          <textarea id="shared_extract" rows="2" placeholder="title=h1&#10;price=css:.price@data-value&#10;links=//a/@href" spellcheck="false"
+            data-group="Stealth" data-label="Extract fields"
+            data-help="Extraction rules, one per line: name=selector. XPath (//...), CSS (css:... or plain), regex:..., jsonld:..., json:...; suffix @attr for an attribute, or ::attr(name) / ::text."></textarea></label>
+        <label class="field"><span>Extract rules file <small>optional JSON</small></span><input id="shared_extract_file" type="text" placeholder="rules.json"
+          data-group="Stealth" data-label="Extract rules file"
+          data-help="Optional JSON file with extraction rules (object or list). --extract entries override it."></label>
+        <div class="row2">
+          <label class="field"><span>Render</span>
+            <select id="shared_render" data-group="Stealth" data-label="Render mode"
+              data-help="Optional JS rendering with a local headless Chrome/Chromium: never (HTTP only), auto (re-render JS-shell pages), always (render every page). Falls back to HTTP when no browser is found.">
+              <option value="never">never</option><option value="auto">auto</option><option value="always">always</option>
+            </select></label>
+          <label class="field"><span>Chrome path <small>optional</small></span><input id="shared_chrome_path" type="text" placeholder="auto-detect"
+            data-group="Stealth" data-label="Chrome path"
+            data-help="Path to a Chrome/Chromium binary for render mode. Defaults to $CHROME_PATH or PATH lookup."></label>
+        </div>
+        <div class="row2">
+          <label class="field"><span>Stealth randomize</span>
+            <select id="shared_stealth_randomize" data-group="Stealth" data-label="Stealth randomize"
+              data-help="Rotate browser profile fields consistently when impersonating: none (deterministic), version (whole profile within family), accept_language or all.">
+              <option value="">none</option><option value="version">version</option><option value="accept_language">accept_language</option><option value="all">all</option>
+            </select></label>
+          <label class="field"><span>Proxy strategy</span>
+            <select id="shared_proxy_strategy" data-group="Stealth" data-label="Proxy strategy"
+              data-help="How proxies are chosen: sticky (one proxy per host), round_robin, random, least_used or weighted by health.">
+              <option value="sticky">sticky</option><option value="round_robin">round_robin</option><option value="random">random</option><option value="least_used">least_used</option><option value="weighted">weighted</option>
+            </select></label>
+        </div>
+        <label class="field"><span>Custom headers <small>one per line: Name: Value</small></span><textarea id="shared_headers" rows="2" placeholder="X-Api-Key: abc&#10;Accept-Language: en-US,en;q=0.9" spellcheck="false"
+          data-group="Stealth" data-label="Custom headers"
+          data-help="Extra request headers, one Name: Value per line. CR/LF is rejected."></textarea></label>
+        <div class="row2">
+          <label class="field"><span>Cookie</span><input id="shared_cookie" type="text" placeholder="a=1; b=2"
+            data-group="Stealth" data-label="Cookie"
+            data-help="Static Cookie header value. Per-host cookie jars from Set-Cookie are merged with it."></label>
+          <label class="field"><span>Cookie file <small>optional</small></span><input id="shared_cookie_file" type="text" placeholder="cookies.txt"
+            data-group="Stealth" data-label="Cookie file"
+            data-help="Netscape cookies.txt or name=value lines loaded into the Cookie header."></label>
+        </div>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <label class="field"><span>Per-host rules <small>glob:delay:parallelism</small></span><textarea id="shared_host_rules" rows="2" placeholder="*.example.com:2.0:1" spellcheck="false"
+            data-group="Stealth" data-label="Per-host rules"
+            data-help="Per-host delay and concurrency overrides, one per line: pattern:delay:parallelism (glob, or re:regex)."></textarea></label>
+          <div class="row2">
+            <label class="field"><span>Max RPM <small>global</small></span><input id="shared_max_rpm" type="number" min="0" step="1" value="0"
+              data-group="Stealth" data-label="Max RPM (global)"
+              data-help="Global requests-per-minute cap across all hosts (0 = off)."></label>
+            <label class="field"><span>Pacing rate <small>req/s per host</small></span><input id="shared_pacing_rate" type="number" min="0" step="0.1" value="0"
+              data-group="Stealth" data-label="Pacing rate"
+              data-help="Sustained per-host request rate using a token bucket (0 = off)."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max duration (s)</span><input id="shared_max_duration" type="number" min="0" step="1" value="0"
+              data-group="Stealth" data-label="Max duration"
+              data-help="Stop the crawl after this many seconds (0 = off)."></label>
+            <label class="field"><span>Max pages / domain</span><input id="shared_max_pages_per_domain" type="number" min="0" step="1" value="0"
+              data-group="Stealth" data-label="Max pages per domain"
+              data-help="Maximum pages fetched per host (0 = off)."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Stale pages stop</span><input id="shared_stale_pages" type="number" min="0" step="1" value="0"
+              data-group="Stealth" data-label="Stale pages stop"
+              data-help="Stop after this many consecutive pages add no new URLs (0 = off)."></label>
+            <label class="field"><span>Max bytes</span><input id="shared_max_bytes" type="number" min="0" step="1024" value="0"
+              data-group="Stealth" data-label="Max bytes"
+              data-help="Stop after downloading this many bytes (0 = off)."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max errors</span><input id="shared_max_errors" type="number" min="0" step="1" value="0"
+              data-group="Stealth" data-label="Max errors"
+              data-help="Stop after this many failed pages (0 = off)."></label>
+            <label class="field"><span>Strategy</span>
+              <select id="shared_strategy" data-group="Stealth" data-label="Frontier strategy"
+                data-help="Visit order: bfs (breadth-first), dfs (depth-first) or priority (sitemap priority first).">
+                <option value="bfs">bfs</option><option value="dfs">dfs</option><option value="priority">priority</option>
+              </select></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max URL length</span><input id="shared_max_url_length" type="number" min="0" value="2048"
+              data-group="Stealth" data-label="Max URL length"
+              data-help="Reject URLs longer than this many characters (0 = off)."></label>
+            <label class="field"><span>Max path segments</span><input id="shared_max_path_segments" type="number" min="0" value="20"
+              data-group="Stealth" data-label="Max path segments"
+              data-help="Reject URLs with more path segments (0 = off)."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max query params</span><input id="shared_max_query_params" type="number" min="0" value="50"
+              data-group="Stealth" data-label="Max query params"
+              data-help="Reject URLs with more query parameters (0 = off)."></label>
+            <label class="field"><span>Output mode</span>
+              <select id="shared_output_mode" data-group="Stealth" data-label="Output mode"
+                data-help="Output file mode: overwrite, append or create (unique filename).">
+                <option value="overwrite">overwrite</option><option value="append">append</option><option value="create">create</option>
+              </select></label>
+          </div>
+          <label class="field"><span>CSV fields <small>comma separated, optional</small></span><input id="shared_fields" type="text" placeholder="url,title,extracted.price"
+            data-group="Stealth" data-label="CSV fields"
+            data-help="Optional CSV column selection/order (comma separated)."></label>
+          <div class="row2">
+            <label class="field"><span>Cache dir</span><input id="shared_cache_dir" type="text" placeholder="optional"
+              data-group="Stealth" data-label="Cache dir"
+              data-help="On-disk HTTP response cache directory. Re-runs replay cached 200/3xx responses until the TTL expires."></label>
+            <label class="field"><span>Cache TTL (s)</span><input id="shared_cache_ttl" type="number" min="0" value="3600"
+              data-group="Stealth" data-label="Cache TTL"
+              data-help="Response cache lifetime in seconds (0 = no expiry)."></label>
+          </div>
+          <label class="field"><span>Checkpoint state file</span><input id="shared_state_file" type="text" placeholder="crawl.state.db"
+            data-group="Stealth" data-label="Checkpoint state file"
+            data-help="SQLite checkpoint for true resume: pending queue, seen URLs, robots cache, host state and URL history."></label>
+          <div class="row2">
+            <label class="field"><span>WARC file</span><input id="shared_warc" type="text" placeholder="crawl.warc.gz"
+              data-group="Stealth" data-label="WARC file"
+              data-help="Write a WARC/1.1 archive (one gzip member per record)."></label>
+            <label class="field"><span>CDX file</span><input id="shared_cdx" type="text" placeholder="crawl.cdxj"
+              data-group="Stealth" data-label="CDX file"
+              data-help="Write a Common Crawl-style CDXJ index."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Rejected log</span><input id="shared_rejected_log" type="text" placeholder="rejected.jsonl"
+              data-group="Stealth" data-label="Rejected log"
+              data-help="Write every rejected URL with its reason (JSONL)."></label>
+            <label class="field"><span>Report file</span><input id="shared_report" type="text" placeholder="report.json"
+              data-group="Stealth" data-label="Report file"
+              data-help="Write a JSON crawl report at the end."></label>
+          </div>
+          <div class="checks">
+            <label class="check"><input id="shared_js_crawl" type="checkbox"
+              data-group="Stealth" data-label="JS endpoint crawl"
+              data-help="Extract API endpoints from inline and linked JavaScript and enqueue them."> JS endpoint crawl</label>
+            <label class="check"><input id="shared_assets" type="checkbox"
+              data-group="Stealth" data-label="Crawl assets"
+              data-help="Extract and enqueue images, CSS and media assets."> Crawl assets</label>
+            <label class="check"><input id="shared_filter_similar" type="checkbox"
+              data-group="Stealth" data-label="Collapse similar URLs"
+              data-help="Collapse templated URL families (e.g. /users/1 … /users/30) before fetching."> Collapse similar URLs</label>
+            <label class="check"><input id="shared_warmup" type="checkbox"
+              data-group="Stealth" data-label="Warm up origins"
+              data-help="Queue each seed origin root before crawling."> Warm up origins</label>
+            <label class="check"><input id="shared_recheck" type="checkbox"
+              data-group="Stealth" data-label="Recheck validators"
+              data-help="On resume, send ETag/Last-Modified validators and treat 304 as not modified."> Recheck validators on resume</label>
+            <label class="check"><input id="shared_sitemap_only" type="checkbox"
+              data-group="Stealth" data-label="Sitemap only"
+              data-help="Seed from sitemaps but do not follow page outlinks."> Sitemap only</label>
+            <label class="check"><input id="shared_robots_403_allow" type="checkbox"
+              data-group="Stealth" data-label="Robots 403 = allow"
+              data-help="Treat robots.txt 401/403 as allow (RFC 9309)."> Robots 403 = allow</label>
+            <label class="check"><input id="shared_detect_blocks" type="checkbox" checked
+              data-group="Stealth" data-label="Detect bot blocks"
+              data-help="Detect challenges/CAPTCHA/WAF/rate-limit pages, pause the host and never count them as hits."> Detect bot blocks</label>
+            <label class="check"><input id="shared_soft_404" type="checkbox" checked
+              data-group="Stealth" data-label="Detect soft-404"
+              data-help="Flag 200 responses that look like 'not found' pages and skip their links."> Detect soft-404</label>
+            <label class="check"><input id="shared_session_realism" type="checkbox" checked
+              data-group="Stealth" data-label="Session realism"
+              data-help="Per-host cookie jars, Referer/Sec-Fetch headers and conditional requests."> Session realism</label>
+            <label class="check"><input id="shared_send_referer" type="checkbox" checked
+              data-group="Stealth" data-label="Send Referer"
+              data-help="Send Referer for links discovered from a page."> Send Referer</label>
+          </div>
+        </details>
+      </div>
+
+      <div class="side-section">
+        <h3><span class="sq teal"></span>Content &amp; safety</h3>
+        <div class="checks">
+          <label class="check"><input id="shared_main_content" type="checkbox"
+            data-group="Content" data-label="Main content"
+            data-help="Extract readability-style main content into content_text (article body without nav/footer)."> Main content</label>
+          <label class="check"><input id="shared_markdown" type="checkbox"
+            data-group="Content" data-label="Markdown"
+            data-help="Extract main content as Markdown into content_markdown (implies main content)."> Markdown</label>
+          <label class="check"><input id="shared_feeds" type="checkbox"
+            data-group="Content" data-label="Feeds"
+            data-help="Discover RSS/Atom/JSON feeds, parse their entries and enqueue item links."> Feeds</label>
+          <label class="check"><input id="shared_allow_private" type="checkbox"
+            data-group="Content" data-label="Allow private addresses"
+            data-help="Allow loopback/LAN/metadata addresses (SSRF guard off). Auto-enabled when a seed is local."> Allow private</label>
+          <label class="check"><input id="shared_block_private" type="checkbox"
+            data-group="Content" data-label="Block private addresses"
+            data-help="Always block loopback/LAN/metadata addresses, even when a seed is local."> Block private</label>
+        </div>
+        <div class="row2">
+          <label class="field"><span>Lang filter <small>comma separated</small></span><input id="shared_lang_filter" type="text" placeholder="en, de"
+            data-group="Content" data-label="Language filter"
+            data-help="Only keep pages whose html lang matches one of these prefixes (comma separated, e.g. en, de)."></label>
+          <label class="field"><span>Min words</span><input id="shared_min_words" type="number" min="0" value="0"
+            data-group="Content" data-label="Min words"
+            data-help="Skip pages with fewer words than this (0 = off)."></label>
+        </div>
+        <div class="row2">
+          <label class="field"><span>Max words</span><input id="shared_max_words" type="number" min="0" value="0"
+            data-group="Content" data-label="Max words"
+            data-help="Skip pages with more words than this (0 = off)."></label>
+          <label class="field"><span>Content include <small>regex</small></span><input id="shared_content_include" type="text" placeholder="optional"
+            data-group="Content" data-label="Content include regex"
+            data-help="Only keep pages whose title/text matches this regular expression."></label>
+        </div>
+        <label class="field"><span>Content exclude <small>regex</small></span><input id="shared_content_exclude" type="text" placeholder="optional"
+          data-group="Content" data-label="Content exclude regex"
+          data-help="Skip pages whose title/text matches this regular expression."></label>
+        <div class="row2">
+          <label class="field"><span>Screenshots dir <small>optional</small></span><input id="shared_screenshots" type="text" placeholder="shots/"
+            data-group="Content" data-label="Screenshots dir"
+            data-help="Capture a screenshot of each HTML page with headless Chrome into this directory."></label>
+          <label class="field"><span>Screenshot format</span>
+            <select id="shared_screenshot_format" data-group="Content" data-label="Screenshot format"
+              data-help="Image format for screenshots: png or jpeg.">
+              <option value="png">png</option><option value="jpeg">jpeg</option>
+            </select></label>
+        </div>
+        <div class="row2">
+          <label class="field"><span>Edges file <small>optional</small></span><input id="shared_edges" type="text" placeholder="edges.jsonl"
+            data-group="Content" data-label="Edges file"
+            data-help="Write link graph edges as JSONL: {from, to} for every discovered link."></label>
+          <label class="field"><span>HTML report <small>optional</small></span><input id="shared_report_html" type="text" placeholder="report.html"
+            data-group="Content" data-label="HTML report"
+            data-help="Write a self-contained HTML report at the end of the crawl."></label>
+        </div>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <div class="row2">
+            <label class="field"><span>Retry statuses <small>comma separated</small></span><input id="shared_retry_status" type="text" placeholder="408, 425, 429, 500, 502, 503, 504"
+              data-group="Content" data-label="Retry statuses"
+              data-help="HTTP status codes that trigger a retry (comma separated)."></label>
+            <label class="field"><span>Backoff mode</span>
+              <select id="shared_backoff_mode" data-group="Content" data-label="Backoff mode"
+                data-help="Retry backoff distribution: full jitter, equal jitter, decorrelated jitter or none.">
+                <option value="full">full</option><option value="equal">equal</option><option value="decorrelated">decorrelated</option><option value="none">none</option>
+              </select></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Backoff base (s)</span><input id="shared_backoff_base" type="number" min="0" step="0.1" value="0.5"
+              data-group="Content" data-label="Backoff base"
+              data-help="Base delay for retry backoff in seconds."></label>
+            <label class="field"><span>Backoff cap (s)</span><input id="shared_backoff_cap" type="number" min="0" step="1" value="30"
+              data-group="Content" data-label="Backoff cap"
+              data-help="Maximum delay for retry backoff in seconds."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max Retry-After (s)</span><input id="shared_max_retry_after" type="number" min="0" step="1" value="60"
+              data-group="Content" data-label="Max Retry-After"
+              data-help="Cap Retry-After waits at this many seconds."></label>
+            <label class="field"><span>Connect timeout (s)</span><input id="shared_connect_timeout" type="number" min="0.1" step="0.5" value="5"
+              data-group="Content" data-label="Connect timeout"
+              data-help="Connection timeout in seconds (separate from the read timeout)."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max redirects</span><input id="shared_max_redirects" type="number" min="0" value="5"
+              data-group="Content" data-label="Max redirects"
+              data-help="Maximum redirects followed per URL."></label>
+            <label class="field"><span>Max queue</span><input id="shared_max_queue" type="number" min="100" value="200000"
+              data-group="Content" data-label="Max queue"
+              data-help="Maximum URLs kept in the frontier queue."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max sitemaps</span><input id="shared_max_sitemaps" type="number" min="1" value="50"
+              data-group="Content" data-label="Max sitemaps"
+              data-help="Maximum sitemaps fetched during discovery."></label>
+            <label class="field"><span>Max sitemap URLs</span><input id="shared_max_sitemap_urls" type="number" min="1" value="50000"
+              data-group="Content" data-label="Max sitemap URLs"
+              data-help="Maximum URLs read from sitemaps."></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Screenshot width</span><input id="shared_screenshot_width" type="number" min="200" value="1280"
+              data-group="Content" data-label="Screenshot width"
+              data-help="Screenshot viewport width in pixels."></label>
+            <label class="field"><span>Screenshot height</span><input id="shared_screenshot_height" type="number" min="200" value="900"
+              data-group="Content" data-label="Screenshot height"
+              data-help="Screenshot viewport height in pixels."></label>
+          </div>
+          <label class="field"><span>Allowed content types <small>comma separated, optional</small></span><input id="shared_allowed_content_types" type="text" placeholder="text/html, application/json"
+            data-group="Content" data-label="Allowed content types"
+            data-help="Replace the default allowed MIME list (comma separated)."></label>
+          <div class="checks">
+            <label class="check"><input id="shared_ignore_nofollow" type="checkbox"
+              data-group="Content" data-label="Ignore nofollow"
+              data-help="Follow links even when the page sets nofollow."> Ignore nofollow</label>
+            <label class="check"><input id="shared_no_redirects" type="checkbox"
+              data-group="Content" data-label="No redirects"
+              data-help="Do not follow HTTP redirects."> No redirects</label>
+          </div>
+        </details>
+      </div>
+
+      <button type="submit" id="btnStart" class="btn primary"
+        data-group="Crawl" data-label="Start crawl"
+        data-help="Start a crawl with the current settings.">Start crawl</button>
+      <p id="formError" class="error hidden"></p>
+    </form>
+
+    <div class="side-section hints">
+      <h3><span class="sq rose"></span>Notes</h3>
+      <span class="dim">robots.txt respected by default</span>
+      <span class="dim">GUI bound to 127.0.0.1 only</span>
+      <span class="dim">hover any control for a hint · press <kbd>?</kbd> for the guide</span>
+    </div>
+  </aside>
+
+  <!-- =============================== MAIN ================================ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="top-title">
+        <h2>Dashboard</h2>
+        <p id="topSub" class="dim">Idle — pick a seed and start a crawl.</p>
+      </div>
+      <div class="top-actions">
+        <button id="btnHelp" class="icon-btn" type="button" aria-label="Open quick guide" aria-expanded="false"
+          data-group="View" data-label="Quick guide (?)"
+          data-help="Open the quick guide: what every button and field does.">?</button>
+        <span id="statePill" class="pill idle"
+          data-group="View" data-label="State pill"
+          data-help="Current crawl state: idle, running, paused, finished, stopped or error.">idle</span>
+        <button id="btnPause" class="btn ghost" type="button" disabled
+          data-group="Crawl" data-label="Pause / Resume"
+          data-help="Pause the crawl, or resume it when paused.">Pause</button>
+        <button id="btnStop" class="btn danger" type="button" disabled
+          data-group="Crawl" data-label="Stop"
+          data-help="Stop the crawl gracefully and keep the results collected so far.">Stop</button>
+      </div>
+
+      <div id="helpPanel" class="help-panel hidden" role="dialog" aria-label="Quick guide">
+        <div class="help-head">
+          <div>
+            <h3>Quick guide</h3>
+            <p class="dim">What every button and field does — click an entry to highlight it on the page.</p>
+          </div>
+          <button id="helpClose" class="btn ghost small" type="button">Close</button>
+        </div>
+        <div id="helpBody" class="help-body"></div>
+        <div class="help-foot dim">Hover any control for a tooltip · press <kbd>Esc</kbd> to close</div>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="cards">
+        <div class="card" data-group="Stats" data-label="Pages" data-help="Pages fetched so far."><span>Pages</span><strong id="c_pages">0</strong></div>
+        <div class="card" data-group="Stats" data-label="OK" data-help="Pages that returned a 2xx status."><span>OK</span><strong id="c_ok" class="good">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Failed" data-help="Pages that failed (network error or 4xx/5xx)."><span>Failed</span><strong id="c_failed" class="bad">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Skipped" data-help="URLs skipped (robots.txt, content type, duplicates)."><span>Skipped</span><strong id="c_skipped">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Queue" data-help="URLs waiting in the frontier."><span>Queue</span><strong id="c_queue">0</strong></div>
+        <div class="card" data-group="Stats" data-label="In-flight" data-help="Requests currently in flight."><span>In-flight</span><strong id="c_inflight">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Pages/s" data-help="Pages per second since the crawl started."><span>Pages/s</span><strong id="c_pps">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Bytes" data-help="Bytes downloaded (decoded)."><span>Bytes</span><strong id="c_bytes">0 B</strong></div>
+        <div class="card" data-group="Stats" data-label="Duplicates" data-help="Duplicate pages detected by content hash."><span>Duplicates</span><strong id="c_dups">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Links queued" data-help="Links discovered and queued."><span>Links queued</span><strong id="c_links">0</strong></div>
+        <div class="card hit-card" data-group="Stats" data-label="Hits" data-help="Successful ID matches in ID Scrape mode (responses that passed the success/fail rules)."><span>Hits</span><strong id="c_hits" class="hit">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Retries" data-help="Requests retried after transient failures."><span>Retries</span><strong id="c_retries">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Blocked" data-help="Responses classified as bot blocks, challenges or rate limits."><span>Blocked</span><strong id="c_blocked" class="bad">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Soft-404" data-help="200 responses that look like 'not found' pages."><span>Soft-404</span><strong id="c_soft404">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Not modified" data-help="304 responses from conditional requests."><span>304</span><strong id="c_notmod">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Cached" data-help="Responses served from the on-disk cache."><span>Cached</span><strong id="c_cached">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Rendered" data-help="Pages rendered with headless Chrome."><span>Rendered</span><strong id="c_rendered">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Feeds" data-help="Feed entries parsed from RSS/Atom/JSON feeds."><span>Feeds</span><strong id="c_feeds">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Screenshots" data-help="Screenshots captured with headless Chrome."><span>Shots</span><strong id="c_shots">0</strong></div>
+        <div class="card" data-group="Stats" data-label="Changed" data-help="Pages whose content digest changed since the previous run."><span>Changed</span><strong id="c_changed">0</strong></div>
+      </div>
+
+      <div class="progress-row">
+        <div class="progress-wrap" data-group="Stats" data-label="Progress bar" data-help="Progress towards the max-pages cap.">
+          <div class="progress"><div id="progressBar"></div></div>
+          <span id="progressText">0 / 0</span>
+        </div>
+        <div class="spark-wrap" data-group="Stats" data-label="Throughput sparkline" data-help="Pages per second over the last minute.">
+          <span class="spark-label">pages/s</span>
+          <canvas id="sparkline" width="180" height="40" aria-label="Pages per second sparkline"></canvas>
+        </div>
+      </div>
+
+      <div class="histogram" id="histogram" data-group="Stats" data-label="Status breakdown" data-help="Status code and error breakdown for this crawl."></div>
+
+      <div class="tabs">
+        <div class="tab-buttons">
+          <button data-tab="results" class="active" data-group="View" data-label="Results tab" data-help="Table of crawled pages. Click a row for full details.">Results</button>
+          <button data-tab="log" data-group="View" data-label="Log tab" data-help="Live crawl log messages.">Log</button>
+          <button data-tab="hosts" data-group="View" data-label="Hosts tab" data-help="Per-host politeness state: concurrency, delay, requests, throttles and latency.">Hosts</button>
+          <button data-tab="preview" data-group="View" data-label="Preview tab" data-help="Fetch one URL with the current extraction rules and inspect the parsed result without starting a crawl.">Preview</button>
+        </div>
+        <div class="export">
+          <a class="btn ghost small" href="/api/export?format=jsonl" data-group="View" data-label="Export JSONL" data-help="Download all results as JSON Lines (one JSON object per page).">Export JSONL</a>
+          <a class="btn ghost small" href="/api/export?format=csv" data-group="View" data-label="Export CSV" data-help="Download all results as a CSV spreadsheet.">Export CSV</a>
+          <a class="btn ghost small" href="/api/export?format=json" data-group="View" data-label="Export JSON" data-help="Download all results as a single JSON array.">Export JSON</a>
+          <a id="exportHits" class="btn ghost small hidden" href="/api/export?format=jsonl&hits=1" data-group="View" data-label="Export hits" data-help="Download only the successful ID matches (hits) as JSON Lines.">Export hits</a>
+          <a class="btn ghost small" href="/api/report" target="_blank" rel="noopener" data-group="View" data-label="Crawl report" data-help="Open the JSON crawl report: stats, hosts, MIME types, statuses and errors.">Report</a>
+        </div>
+      </div>
+
+      <div id="tab-results" class="tab active">
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Filter by URL, title or text…"
+            data-group="View" data-label="Search results"
+            data-help="Filter the results table by URL, title or page text.">
+          <span id="resultCount" class="muted">0 results</span>
+          <button type="button" id="hitsOnly" class="chip toggle" aria-pressed="false"
+            data-group="View" data-label="Hits only"
+            data-help="Show only successful ID matches in the results table.">Hits only</button>
+          <input id="enqueueUrls" type="text" placeholder="Add URL(s) to the running crawl…"
+            data-group="View" data-label="Add URLs"
+            data-help="Add one or more URLs (comma or space separated) to a running or paused crawl.">
+          <button type="button" id="btnEnqueue" class="btn ghost small"
+            data-group="View" data-label="Add URLs button"
+            data-help="Enqueue the URLs from the box into the running crawl.">Add</button>
+        </div>
+        <div class="table-wrap">
+          <table id="resultsTable">
+            <thead>
+              <tr><th>Status</th><th>URL</th><th>Title</th><th>Depth</th><th>Size</th><th>ms</th><th>Links</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="resultsEmpty" class="empty-state">
+            <div class="empty-cat" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="92" height="92" fill="none" stroke="url(#lgEmpty)"
+                stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <defs>
+                  <linearGradient id="lgEmpty" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#2dd4bf"/>
+                  </linearGradient>
+                </defs>
+                <path d="M14 21 C9 20 6 16 7 10.5 C7.4 8.5 9 7.5 10.5 8"/>
+                <path d="M31 21 C26 17.5 20 17.5 15 20.5"/>
+                <circle cx="35" cy="21" r="5.2"/>
+                <path d="M31.5 17.5 L31 12 L35.5 15.5"/>
+                <path d="M37 15.5 L41 12 L41 17.5"/>
+                <path d="M32 25 C35 28 38 29.5 41.5 31.5"/>
+                <path d="M29 26 C31.5 29 34 31 36.5 33"/>
+                <path d="M15 21 C11 23 9.5 26 10.5 29 C11.2 31 13 32 15.5 32"/>
+                <path d="M19 23 C17 26 16 29 17 31.5 C17.5 32.5 19 32.5 20.5 32"/>
+                <circle cx="37" cy="20" r="1.1" fill="#2dd4bf" stroke="none"/>
+              </svg>
+            </div>
+            <h3 id="emptyTitle">Nothing crawled yet</h3>
+            <p id="emptyText">Drop in a seed URL and hit <b>Start crawl</b> — or try one of these:</p>
+            <div class="seed-chips">
+              <button type="button" class="chip" data-seed="https://example.com">example.com</button>
+              <button type="button" class="chip" data-seed="https://docs.python.org/3/tutorial/">docs.python.org</button>
+              <button type="button" class="chip" data-seed="https://news.ycombinator.com">news.ycombinator.com</button>
+              <button type="button" class="chip" data-seed="https://en.wikipedia.org/wiki/Web_crawler">wikipedia.org</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-log" class="tab">
+        <div id="logView" class="log-view"></div>
+        <div id="logEmpty" class="empty-state small">
+          <h3>No log lines yet</h3>
+          <p>Start a crawl and progress messages will stream in here.</p>
+        </div>
+      </div>
+
+      <div id="tab-hosts" class="tab">
+        <div class="table-wrap">
+          <table id="hostsTable">
+            <thead><tr><th>Host</th><th>In-flight</th><th>Limit</th><th>Delay (s)</th><th>Rate</th><th>Cooldown</th><th>Requests</th><th>Throttled</th><th>Latency (ms)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="hostsEmpty" class="empty-state small">
+            <h3>No hosts contacted yet</h3>
+            <p>Per-host politeness stats appear as soon as requests go out.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-preview" class="tab">
+        <div class="toolbar">
+          <input id="previewUrl" type="url" placeholder="https://example.com/page"
+            data-group="View" data-label="Preview URL"
+            data-help="Fetch one URL with the current extraction rules and show status, title, links and extracted fields without starting a crawl.">
+          <button type="button" id="btnPreview" class="btn ghost small"
+            data-group="View" data-label="Preview button"
+            data-help="Fetch the URL once and show the parsed result.">Preview</button>
+        </div>
+        <div id="previewOut" class="preview-out"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="drawer" class="drawer hidden">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">Page detail</h2>
+    <button id="drawerClose" class="btn ghost small" type="button">Close</button>
+  </div>
+  <div id="drawerBody" class="drawer-body"></div>
+</div>
+
+<div id="tooltip" class="tooltip hidden" role="tooltip"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
